@@ -13,11 +13,13 @@ def create_kmers(sequence, k):
     return [sequence[i:i+k] for i in range(len(sequence) - k + 1)]
 
 def load_sequence(file_path):
+    """Load the genomic sequence from a plain text file by joining all non-empty lines."""
     with open(file_path, "r") as f:
         sequence = "".join(line.strip() for line in f if line.strip())
     return sequence
 
 def compute_jaccard_similarity(bf1, bf2):
+    # Use the bit_array attribute (note: not bf1.bitarray).
     bits1 = bf1.bit_array
     bits2 = bf2.bit_array
     intersection = sum(1 for b1, b2 in zip(bits1, bits2) if b1 and b2)
@@ -26,6 +28,7 @@ def compute_jaccard_similarity(bf1, bf2):
 
 def get_k_min_hashes(dataset, method, k=50):
     """Get the k smallest hash values from a dataset."""
+    # Here we simply call the passed method for each item.
     hashes = [method(item) for item in dataset]
     return sorted(hashes)[:k]
 
@@ -36,6 +39,9 @@ def compare_min_hashes(set1, set2):
     return intersection / union if union != 0 else 0
 
 class BloomFilter:
+    """
+    A simple Bloom filter that uses a single hash function.
+    """
     def __init__(self, size, hash_function):
         self.size = size
         self.hash_function = hash_function
@@ -62,6 +68,10 @@ def python_hashlib256(item):
     return int(hashlib.sha256(item.encode()).hexdigest(), 16)
 
 def process_dataset_to_bloom_filter(filepath, hash_func, k=KMER_LENGTH, bf_size=BLOOM_SIZE):
+    """
+    Read the file, break the sequence into k-mers, create a Bloom filter using the given hash function, 
+    and add each k-mer to the filter.
+    """
     sequence = load_sequence(filepath)
     kmers = create_kmers(sequence, k)
     bf = BloomFilter(bf_size, hash_func)
@@ -102,6 +112,25 @@ def main():
         for sim in ["10", "20", "50", "100"]:
             jaccard = compute_jaccard_similarity(bf_ref, bloom_filters[hname][sim])
             print(f"  Dataset {sim}% similarity: Jaccard = {jaccard:.4f}")
+
+print("\nMin-Hash Similarity Results (compared to the 100% dataset):")
+k_min = 50
+kmers_map = {}
+for similarity, filepath in file_map.items():
+    sequence = load_sequence(filepath)
+    kmers_map[similarity] = create_kmers(sequence, KMER_LENGTH)
+
+for hname, hfunc in hash_functions.items():
+    print(f"\nUsing {hname} min-hashes:")
+    
+    min_hashes = {}
+    for sim, kmers in kmers_map.items():
+        min_hashes[sim] = get_k_min_hashes(kmers, hfunc, k=k_min)
+    
+    ref_hashes = min_hashes["100"]
+    for sim in ["10", "20", "50", "100"]:
+        similarity = compare_min_hashes(ref_hashes, min_hashes[sim])
+        print(f"  Dataset {sim}% similarity: Min-Hash Similarity = {similarity:.4f}")
 
 if __name__ == "__main__":
     main()
