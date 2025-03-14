@@ -1,7 +1,7 @@
 #CURRENT APPROACH 
 # creates Bloom filters for sequences from input dataset files (command argument)
 # supposed to allow for faster testing 
-
+import mmh3
 import random
 import string
 import sys
@@ -16,24 +16,26 @@ def create_kmers(sequence, k):
 
 
 class BloomFilter:
-    #initialize Bloom Filter using the calculated metrics above
     def __init__(self, size=BLOOM_SIZE):
         self.size = size
-        # set all 2 million to false 
-        self.bit_array = [False] * size 
+        self.bit_array = [False] * size  # Initialize all bits to False
 
-    #creates multiple hash functions (specified in constant above)
-    def _hash(self, item):
-            return hash(item) % self.size  
+    def _hashes(self, item):
+        #get two independent hash values using different seeds
+        hash1 = mmh3.hash(item, seed=0) % self.size
+        hash2 = mmh3.hash(item, seed=15) % self.size
+        return hash1, hash2
 
-    #add items to bloom filter using our created hash functions
     def add(self, item):
-        self.bit_array[self._hash(item)] = True  
-    #check if the item/sequence could be in the Bloom Filter using the hash functions
+        """Add an item to the Bloom filter using two hash functions."""
+        hash1, hash2 = self._hashes(item)
+        self.bit_array[hash1] = True
+        self.bit_array[hash2] = True
+
     def check(self, item):
-        return self.bit_array[self._hash(item)]
-
-
+        """Check if an item may exist in the Bloom filter."""
+        hash1, hash2 = self._hashes(item)
+        return self.bit_array[hash1] and self.bit_array[hash2]
 
 def process_dataset_to_bloom_filter(fasta_file, k=KMER_LENGTH, bf_size=BLOOM_SIZE):
     #create bloom filter
@@ -130,12 +132,4 @@ if __name__ == "__main__":
   result3 = bloom_filter.check("CTGAAATTAAATTACTTCAACTAAA")
   result4 = bloom_filter.check("CTATCACAGGACCCAGAGCCTATGC")
   result5 = bloom_filter.check("CAT")
-
-
-
-  # Print the result
-  print(result1)
-  print(result2)
-  print(result3)
-  print(result4)
-  print(result5)
+  
