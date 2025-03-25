@@ -28,13 +28,12 @@ class BloomFilter:
         return hash1, hash2
 
     def add(self, item):
-        """Add an item to the Bloom filter using two hash functions."""
         hash1, hash2 = self._hashes(item)
         self.bit_array[hash1] = True
         self.bit_array[hash2] = True
 
     def check(self, item):
-        """Check if an item may exist in the Bloom filter."""
+        # Check if an item may exist in the Bloom filter
         hash1, hash2 = self._hashes(item)
         return self.bit_array[hash1] and self.bit_array[hash2]
 
