@@ -9,7 +9,7 @@ import mmh3
 #define constants for our calculation
 KMER_LENGTH = 25
 BLOOM_SIZE = 2000000
-NUM_HASH_FUNC = 1
+# NUM_HASH_FUNC = 1
 
 
 def create_kmers(sequence, k):
@@ -39,7 +39,7 @@ class BloomFilter:
         return self.bit_array[hash1] and self.bit_array[hash2]
 
 
-def process_dataset_to_bloom_filter(fastq, k=KMER_LENGTH, bf_size=BLOOM_SIZE, num_hashes=NUM_HASH_FUNC):
+def process_dataset_to_bloom_filter(fastq, k=KMER_LENGTH, bf_size=BLOOM_SIZE):
     #create bloom filter
     bf = BloomFilter(size=bf_size)
     previous_bases = ""
