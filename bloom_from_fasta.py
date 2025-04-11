@@ -7,7 +7,7 @@ import string
 import sys
 
 #define constants for our calculation
-KMER_LENGTH = 22
+KMER_LENGTH = 20
 BLOOM_SIZE = 200_000_000
 
 
