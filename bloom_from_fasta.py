@@ -7,8 +7,8 @@ import string
 import sys
 
 #define constants for our calculation
-KMER_LENGTH = 25
-BLOOM_SIZE = 2000000
+KMER_LENGTH = 22
+BLOOM_SIZE = 200_000_000
 
 
 def create_kmers(sequence, k):
@@ -16,26 +16,27 @@ def create_kmers(sequence, k):
 
 
 class BloomFilter:
-    def __init__(self, size=BLOOM_SIZE):
-        self.size = size
-        self.bit_array = [False] * size  # Initialize all bits to False
+  def __init__(self, size=BLOOM_SIZE):
+    self.size = size
+    self.bit_array = [False] * size  # Initialize all bits to False
 
-    def _hashes(self, item):
-        #get two independent hash values using different seeds
-        hash1 = mmh3.hash(item, seed=0) % self.size
-        hash2 = mmh3.hash(item, seed=15) % self.size
-        return hash1, hash2
+    # def _hashes(self, item):
+    #     #get two independent hash values using different seeds
+    #     hash1 = mmh3.hash(item, seed=0) % self.size
+    #     hash2 = mmh3.hash(item, seed=15) % self.size
+    #     return hash1, hash2
 
-    def add(self, item):
-        """Add an item to the Bloom filter using two hash functions."""
-        hash1, hash2 = self._hashes(item)
-        self.bit_array[hash1] = True
-        self.bit_array[hash2] = True
+  def _hash(self, item):
+    return mmh3.hash(item, seed=1) % self.size
+  def add(self, item):
+    """Add an item to the Bloom filter using a single hash."""
+    index = self._hash(item)
+    self.bit_array[index] = True
 
-    def check(self, item):
-        """Check if an item may exist in the Bloom filter."""
-        hash1, hash2 = self._hashes(item)
-        return self.bit_array[hash1] and self.bit_array[hash2]
+  def check(self, item):
+    """Check if an item may exist in the Bloom filter."""
+    index = self._hash(item)
+    return self.bit_array[index]
 
 def process_dataset_to_bloom_filter(fasta_file, k=KMER_LENGTH, bf_size=BLOOM_SIZE):
     #create bloom filter
@@ -50,6 +51,8 @@ def process_dataset_to_bloom_filter(fasta_file, k=KMER_LENGTH, bf_size=BLOOM_SIZ
         # print(line_num)
         # if (line_num > 394): # remove line when you need to run whole file
         #   break
+        if line_num % 10_000_000 == 0:
+          print(f"Processing line: {line_num}")
 
         line = line.strip()
         if line.startswith(">"): # gets specific line of fasta that is the actual sequence 
@@ -57,8 +60,8 @@ def process_dataset_to_bloom_filter(fasta_file, k=KMER_LENGTH, bf_size=BLOOM_SIZ
             # print("hit sequence")
             kmers = create_kmers(sequence, k)
 
-            print("length of sequence ", len(sequence))
-            print("length of kmers  ", len(kmers))
+            # print("length of sequence ", len(sequence))
+            # print("length of kmers  ", len(kmers))
             for kmer in kmers:
               bf.add(kmer)
             
@@ -74,10 +77,11 @@ def process_dataset_to_bloom_filter(fasta_file, k=KMER_LENGTH, bf_size=BLOOM_SIZ
     # Process last sequence after loop ends
     if sequence:
         kmers = create_kmers(sequence, k)
-        print("length of sequence ", len(sequence))
-        print("length of kmers  ", len(kmers))
+        # print("length of sequence ", len(sequence))
+        # print("length of kmers  ", len(kmers))
         for kmer in kmers:
           bf.add(kmer)
+
 
     print(f"Processed {fasta_file} --> Bloom filter with {k}-mers created.")
     return bf
@@ -122,14 +126,4 @@ if __name__ == "__main__":
   with open(output_file, "w") as file:
     file.write("".join(["1" if bit else "0" for bit in bloom_filter.bit_array]))  # Convert bit array to string
 
-
   print("Data set has been converted into bloom filter --> ", output_file)
-
-
-
-  result1 = bloom_filter.check("CATTAAATGGAATGAGGTCTCTTAG")
-  result2 = bloom_filter.check("GGAATGAGGTCTCTTAGTACAGTTA")
-  result3 = bloom_filter.check("CTGAAATTAAATTACTTCAACTAAA")
-  result4 = bloom_filter.check("CTATCACAGGACCCAGAGCCTATGC")
-  result5 = bloom_filter.check("CAT")
-  
